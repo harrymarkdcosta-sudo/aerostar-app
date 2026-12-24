@@ -4,7 +4,7 @@
   "description": "Aerostar Alliance Hotel Operations Backend Server",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "node aerostar-server/server.js",
     "dev": "nodemon server.js"
   },
   "dependencies": {
