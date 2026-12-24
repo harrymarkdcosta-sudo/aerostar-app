@@ -1,0 +1,65 @@
+name: Build, Deploy & Update Aerostar APK
+
+on:
+  push:
+    branches: [ main, develop ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js for server
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Install server dependencies
+        run: |
+          cd server
+          npm install
+
+      - name: Build APK
+        run: |
+          cd android
+          ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aerostar-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Deploy server to Railway
+        uses: railwayapp/railway-cli-action@v1
+        with:
+          railway-token: ${{ secrets.RAILWAY_TOKEN }}
+          service-id: aerostar-server
+
+      - name: Start server on Railway
+        run: |
+          railway up
+          railway variable-set PORT=8080
+          # Get the public URL
+          RAILWAY_URL=$(railway variable-get RAILWAY_PUBLIC_URL)
+          echo "SERVER_URL=$RAILWAY_URL" >> $GITHUB_ENV
+
+      - name: Update APK release with server URL
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Aerostar App Update
+          body: |
+            **New Features:**
+            - Server-connected data synchronization
+            - Real-time updates via Socket.IO
+            - Automatic updates from online server
+            - Fallback to localStorage if server unavailable
+
+            **Server URL:** $SERVER_URL
+
+            The Aerostar app now connects to an online server for automatic data synchronization. When any user updates the data, all connected clients receive real-time updates.
+
+          files: |
+            aerostar-source/aerostar/android/app/build/outputs/apk/debug/app-debug.apk
